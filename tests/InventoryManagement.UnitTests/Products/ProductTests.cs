@@ -18,7 +18,7 @@ public class ProductTests
 
         // Assert
         Assert.NotEqual(Guid.Empty, product.Id);
-        Assert.Equal("LAP-001", product.SKU);
+        Assert.Equal("LAP-001", product.Sku);
         Assert.Equal(name, product.Name);
         Assert.Equal(description, product.Description);
         Assert.Equal(price, product.Price);

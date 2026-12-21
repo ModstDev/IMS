@@ -4,7 +4,7 @@ public class Product
 {
     public Guid Id { get; private set; }
 
-    public string SKU { get; private set; }
+    public string Sku { get; private set; }
 
     public string Name { get; private set; }
 
@@ -21,7 +21,7 @@ public class Product
     public Product(string sku, string name, string? description, decimal price)
     {
         Id = Guid.NewGuid();
-        SKU = ValidateSku(sku);
+        Sku = ValidateSku(sku);
         Name = ValidateName(name);
         Description = description?.Trim();
         Price = ValidatePrice(price);
