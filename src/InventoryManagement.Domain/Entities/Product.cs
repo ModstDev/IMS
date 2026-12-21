@@ -1,0 +1,82 @@
+namespace InventoryManagement.Domain.Entities;
+
+public class Product
+{
+    public Guid Id { get; private set; }
+
+    public string SKU { get; private set; }
+
+    public string Name { get; private set; }
+
+    public string? Description { get; private set; }
+
+    public decimal Price { get; private set; }
+
+    public bool IsActive { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public DateTimeOffset? UpdatedAt { get; private set; }
+
+    public Product(string sku, string name, string? description, decimal price)
+    {
+        Id = Guid.NewGuid();
+        SKU = ValidateSku(sku);
+        Name = ValidateName(name);
+        Description = description?.Trim();
+        Price = ValidatePrice(price);
+        IsActive = true;
+        CreatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void UpdateDetails(string name, string? description, decimal price)
+    {
+        Name = ValidateName(name);
+        Description = description?.Trim();
+        Price = ValidatePrice(price);
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void Deactivate()
+    {
+        if (!IsActive)
+            return;
+
+        IsActive = false;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    private static string ValidateSku(string sku)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sku);
+
+        sku = sku.Trim().ToUpperInvariant();
+
+        if (sku.Length > 64)
+            throw new ArgumentException("SKU cannot exceed 64 characters.");
+
+        return sku;
+    }
+
+    private static string ValidateName(string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+        name = name.Trim();
+
+        if (name.Length > 200)
+            throw new ArgumentException("Product name cannot exceed 200 characters.");
+
+        return name;
+    }
+
+    private static decimal ValidatePrice(decimal price)
+    {
+        if (price < 0)
+            throw new ArgumentOutOfRangeException(
+                nameof(price),
+                "Product price cannot be negative.");
+
+        return price;
+    }
+}
