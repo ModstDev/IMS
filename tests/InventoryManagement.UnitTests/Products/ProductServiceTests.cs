@@ -1,0 +1,116 @@
+using InventoryManagement.Application.Abstractions.Persistence;
+using InventoryManagement.Application.Products;
+using InventoryManagement.Domain.Entities;
+using Xunit;
+
+namespace InventoryManagement.UnitTests.Products;
+
+public class ProductServiceTests
+{
+    [Fact]
+    public async Task CreateAsync_WithValidData_AddsAndSavesProduct()
+    {
+        // Arrange
+        var repository = new FakeProductRepository();
+        var service = new ProductService(repository);
+
+        // Act
+        var product = await service.CreateAsync(
+            "LAPTOP-001",
+            "Gaming Laptop",
+            "A powerful gaming laptop.",
+            1499.99m);
+
+        // Assert
+        Assert.Equal("LAPTOP-001", product.Sku);
+        Assert.Equal("Gaming Laptop", product.Name);
+        Assert.Contains(product, repository.Products);
+        Assert.Equal(1, repository.SaveChangesCallCount);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WithExistingSku_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var repository = new FakeProductRepository();
+
+        repository.Add(new Product(
+            "LAPTOP-001",
+            "Existing Laptop",
+            null,
+            999.99m));
+
+        var service = new ProductService(repository);
+
+        // Act
+        var action = () => service.CreateAsync(
+            "LAPTOP-001",
+            "Another Laptop",
+            null,
+            1499.99m);
+
+        // Assert
+        await Assert.ThrowsAsync<InvalidOperationException>(action);
+        Assert.Equal(0, repository.SaveChangesCallCount);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WithNegativePrice_ThrowsArgumentOutOfRangeException()
+    {
+        // Arrange
+        var repository = new FakeProductRepository();
+        var service = new ProductService(repository);
+
+        // Act
+        var action = () => service.CreateAsync(
+            "LAPTOP-001",
+            "Gaming Laptop",
+            null,
+            -100m);
+
+        // Assert
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(action);
+        Assert.Empty(repository.Products);
+        Assert.Equal(0, repository.SaveChangesCallCount);
+    }
+
+    private sealed class FakeProductRepository : IProductRepository
+    {
+        private readonly List<Product> _products = [];
+
+        public IReadOnlyCollection<Product> Products => _products;
+
+        public int SaveChangesCallCount { get; private set; }
+
+        public Task<Product?> GetByIdAsync(
+            Guid id,
+            CancellationToken cancellationToken = default)
+        {
+            var product = _products.FirstOrDefault(product => product.Id == id);
+
+            return Task.FromResult(product);
+        }
+
+        public Task<bool> ExistsBySkuAsync(
+            string sku,
+            CancellationToken cancellationToken = default)
+        {
+            var exists = _products.Any(product => product.Sku == sku);
+
+            return Task.FromResult(exists);
+        }
+
+        public void Add(Product product)
+        {
+            _products.Add(product);
+        }
+
+        public Task SaveChangesAsync(
+            CancellationToken cancellationToken = default)
+        {
+            SaveChangesCallCount++;
+
+            return Task.CompletedTask;
+        }
+    }
+}
