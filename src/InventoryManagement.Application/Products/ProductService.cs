@@ -5,6 +5,12 @@ namespace InventoryManagement.Application.Products;
 
 public class ProductService(IProductRepository productRepository)
 {
+    public Task<Product?> GetByIdAsync(
+    Guid id,
+    CancellationToken cancellationToken = default)
+    {
+        return productRepository.GetByIdAsync(id, cancellationToken);
+    }
     public async Task<Product> CreateAsync(
         string sku,
         string name,
