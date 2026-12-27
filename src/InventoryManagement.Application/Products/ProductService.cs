@@ -1,5 +1,6 @@
 using InventoryManagement.Application.Abstractions.Persistence;
 using InventoryManagement.Domain.Entities;
+using InventoryManagement.Application.Products.Exceptions;
 
 namespace InventoryManagement.Application.Products;
 
@@ -26,8 +27,7 @@ public class ProductService(IProductRepository productRepository)
 
         if (skuExists)
         {
-            throw new InvalidOperationException(
-                $"A product with SKU '{product.Sku}' already exists.");
+            throw new ProductAlreadyExistsException(product.Sku);
         }
 
         productRepository.Add(product);

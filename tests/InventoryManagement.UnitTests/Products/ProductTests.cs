@@ -1,4 +1,5 @@
 using InventoryManagement.Domain.Entities;
+using InventoryManagement.Domain.Exceptions;
 
 namespace InventoryManagement.UnitTests.Products;
 
@@ -31,7 +32,7 @@ public class ProductTests
     public void CreateProduct_WithEmptySku_ShouldThrowException()
     {
         // Arrange & Act
-        var exception = Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.Throws<DomainException>(() =>
             new Product("", "Gaming Laptop", null, 1200m));
 
         // Assert
@@ -42,7 +43,7 @@ public class ProductTests
     public void CreateProduct_WithEmptyName_ShouldThrowException()
     {
         // Arrange & Act
-        Assert.Throws<ArgumentException>(() =>
+        Assert.Throws<DomainException>(() =>
             new Product("LAP-001", "", null, 1200m));
     }
 
@@ -50,7 +51,7 @@ public class ProductTests
     public void CreateProduct_WithNegativePrice_ShouldThrowException()
     {
         // Arrange & Act
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        Assert.Throws<DomainException>(() =>
             new Product("LAP-001", "Gaming Laptop", null, -100m));
     }
 
@@ -88,7 +89,7 @@ public class ProductTests
             1200m);
 
         // Act & Assert
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        Assert.Throws<DomainException>(() =>
             product.UpdateDetails("Updated Laptop", null, -500m));
     }
 

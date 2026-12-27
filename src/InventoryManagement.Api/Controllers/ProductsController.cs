@@ -12,40 +12,29 @@ public class ProductsController(ProductService productService)
 {
     [HttpPost]
     public async Task<ActionResult<ProductResponse>> Create(
-        [FromBody] CreateProductRequest request,
-        CancellationToken cancellationToken)
+    [FromBody] CreateProductRequest request,
+    CancellationToken cancellationToken)
     {
-        try
-        {
-            var product = await productService.CreateAsync(
-                request.Sku,
-                request.Name,
-                request.Description,
-                request.Price,
-                cancellationToken);
+        var product = await productService.CreateAsync(
+            request.Sku,
+            request.Name,
+            request.Description,
+            request.Price,
+            cancellationToken);
 
-            var response = new ProductResponse(
-                product.Id,
-                product.Sku,
-                product.Name,
-                product.Description,
-                product.Price,
-                product.IsActive,
-                product.CreatedAt);
+        var response = new ProductResponse(
+            product.Id,
+            product.Sku,
+            product.Name,
+            product.Description,
+            product.Price,
+            product.IsActive,
+            product.CreatedAt);
 
-            return CreatedAtAction(
-                nameof(GetById),
-                new { id = product.Id },
-                response);
-        }
-        catch (ArgumentException exception)
-        {
-            return BadRequest(new { message = exception.Message });
-        }
-        catch (InvalidOperationException exception)
-        {
-            return Conflict(new { message = exception.Message });
-        }
+        return CreatedAtAction(
+            nameof(GetById),
+            new { id = product.Id },
+            response);
     }
 
     [HttpGet("{id:guid}")]

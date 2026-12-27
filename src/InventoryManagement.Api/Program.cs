@@ -3,6 +3,7 @@ using InventoryManagement.Application.Products;
 using InventoryManagement.Infrastructure.Persistence;
 using InventoryManagement.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
+using InventoryManagement.Api.ExceptionHandling;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,11 +17,17 @@ var connectionString = builder.Configuration
 
 builder.Services.AddDbContext<InventoryDbContext>(options =>
     options.UseSqlServer(connectionString));
+    
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
 
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<ProductService>();
 
+
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {

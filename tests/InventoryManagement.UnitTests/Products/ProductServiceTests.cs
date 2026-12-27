@@ -1,6 +1,8 @@
 using InventoryManagement.Application.Abstractions.Persistence;
 using InventoryManagement.Application.Products;
 using InventoryManagement.Domain.Entities;
+using InventoryManagement.Application.Products.Exceptions;
+using InventoryManagement.Domain.Exceptions;
 using Xunit;
 
 namespace InventoryManagement.UnitTests.Products;
@@ -50,12 +52,12 @@ public class ProductServiceTests
             1499.99m);
 
         // Assert
-        await Assert.ThrowsAsync<InvalidOperationException>(action);
+        await Assert.ThrowsAsync<ProductAlreadyExistsException>(action);
         Assert.Equal(0, repository.SaveChangesCallCount);
     }
 
     [Fact]
-    public async Task CreateAsync_WithNegativePrice_ThrowsArgumentOutOfRangeException()
+    public async Task CreateAsync_WithNegativePrice_ThrowsDomainException()
     {
         // Arrange
         var repository = new FakeProductRepository();
@@ -69,7 +71,7 @@ public class ProductServiceTests
             -100m);
 
         // Assert
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(action);
+        await Assert.ThrowsAsync<DomainException>(action);
         Assert.Empty(repository.Products);
         Assert.Equal(0, repository.SaveChangesCallCount);
     }

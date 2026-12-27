@@ -1,5 +1,7 @@
 namespace InventoryManagement.Domain.Entities;
 
+using InventoryManagement.Domain.Exceptions;
+
 public class Product
 {
     public Guid Id { get; private set; }
@@ -48,24 +50,26 @@ public class Product
 
     private static string ValidateSku(string sku)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(sku);
+        if (string.IsNullOrWhiteSpace(sku))
+            throw new DomainException("SKU cannot be empty.");
 
         sku = sku.Trim().ToUpperInvariant();
 
         if (sku.Length > 64)
-            throw new ArgumentException("SKU cannot exceed 64 characters.");
+            throw new DomainException("SKU cannot exceed 64 characters.");
 
         return sku;
     }
 
     private static string ValidateName(string name)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        if (string.IsNullOrWhiteSpace(name))
+            throw new DomainException("Product name cannot be empty.");
 
         name = name.Trim();
 
         if (name.Length > 200)
-            throw new ArgumentException("Product name cannot exceed 200 characters.");
+            throw new DomainException("Product name cannot exceed 200 characters.");
 
         return name;
     }
@@ -73,9 +77,7 @@ public class Product
     private static decimal ValidatePrice(decimal price)
     {
         if (price < 0)
-            throw new ArgumentOutOfRangeException(
-                nameof(price),
-                "Product price cannot be negative.");
+            throw new DomainException("Product price cannot be negative.");
 
         return price;
     }
