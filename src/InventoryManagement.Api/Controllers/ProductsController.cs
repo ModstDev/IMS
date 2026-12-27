@@ -2,12 +2,15 @@ using InventoryManagement.Api.Contracts.Requests;
 using InventoryManagement.Api.Contracts.Responses;
 using InventoryManagement.Application.Products;
 using Microsoft.AspNetCore.Mvc;
+using FluentValidation;
 
 namespace InventoryManagement.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class ProductsController(ProductService productService)
+public class ProductsController(
+    ProductService productService,
+    IValidator<CreateProductRequest> validator)
     : ControllerBase
 {
     [HttpPost]
@@ -15,6 +18,21 @@ public class ProductsController(ProductService productService)
     [FromBody] CreateProductRequest request,
     CancellationToken cancellationToken)
     {
+        var validationResult = await validator.ValidateAsync(
+            request,
+            cancellationToken);
+
+        if (!validationResult.IsValid)
+        {
+            var errors = validationResult.Errors
+                .GroupBy(error => error.PropertyName)
+                .ToDictionary(
+                    group => group.Key,
+                    group => group.Select(error => error.ErrorMessage).ToArray());
+
+            return ValidationProblem(new ValidationProblemDetails(errors));
+        }
+
         var product = await productService.CreateAsync(
             request.Sku,
             request.Name,
