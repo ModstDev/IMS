@@ -1,6 +1,8 @@
 using InventoryManagement.Application.Abstractions.Persistence;
 using InventoryManagement.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using InventoryManagement.Application.Products.Exceptions;
+using Microsoft.Data.SqlClient;
 
 namespace InventoryManagement.Infrastructure.Persistence.Repositories;
 
@@ -26,15 +28,24 @@ public class ProductRepository(InventoryDbContext dbContext)
                 product => product.Sku == sku,
                 cancellationToken);
     }
-
-    public void Add(Product product)
-    {
-        dbContext.Products.Add(product);
-    }
-
-    public async Task SaveChangesAsync(
+    public async Task AddAsync(
+        Product product,
         CancellationToken cancellationToken = default)
     {
-        await dbContext.SaveChangesAsync(cancellationToken);
+        dbContext.Products.Add(product);
+
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception)
+            when (exception.InnerException is SqlException sqlException
+                  && (sqlException.Number is 2601 or 2627)
+                  && sqlException.Message.Contains(
+                      "IX_Products_Sku",
+                      StringComparison.Ordinal))
+        {
+            throw new ProductAlreadyExistsException(product.Sku);
+        }
     }
 }

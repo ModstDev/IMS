@@ -36,7 +36,7 @@ public class ProductServiceTests
         // Arrange
         var repository = new FakeProductRepository();
 
-        repository.Add(new Product(
+        repository.Seed(new Product(
             "LAPTOP-001",
             "Existing Laptop",
             null,
@@ -102,17 +102,20 @@ public class ProductServiceTests
             return Task.FromResult(exists);
         }
 
-        public void Add(Product product)
+        public Task AddAsync(
+        Product product,
+        CancellationToken cancellationToken = default)
         {
             _products.Add(product);
-        }
 
-        public Task SaveChangesAsync(
-            CancellationToken cancellationToken = default)
-        {
             SaveChangesCallCount++;
 
             return Task.CompletedTask;
+        }
+
+        public void Seed(Product product)
+        {
+            _products.Add(product);
         }
     }
 }

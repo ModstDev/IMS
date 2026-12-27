@@ -12,8 +12,7 @@ public interface IProductRepository
         string sku,
         CancellationToken cancellationToken = default);
 
-    void Add(Product product);
-
-    Task SaveChangesAsync(
+    Task AddAsync(
+        Product product,
         CancellationToken cancellationToken = default);
 }

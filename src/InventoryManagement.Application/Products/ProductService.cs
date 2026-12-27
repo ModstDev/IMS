@@ -30,9 +30,7 @@ public class ProductService(IProductRepository productRepository)
             throw new ProductAlreadyExistsException(product.Sku);
         }
 
-        productRepository.Add(product);
-
-        await productRepository.SaveChangesAsync(cancellationToken);
+        await productRepository.AddAsync(product, cancellationToken);
 
         return product;
     }
