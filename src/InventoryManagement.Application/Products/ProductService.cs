@@ -57,4 +57,24 @@ public class ProductService(IProductRepository productRepository)
 
         return product;
     }
+
+    public async Task<Product> DeactivateAsync(
+    Guid id,
+    CancellationToken cancellationToken = default)
+    {
+        var product = await productRepository.GetByIdAsync(
+            id,
+            cancellationToken);
+        
+        if (product is null)
+        {
+            throw new ProductNotFoundException(id);
+        }
+
+        product.Deactivate();
+
+        await productRepository.SaveChangesAsync(cancellationToken);
+
+        return product;
+    }
 }

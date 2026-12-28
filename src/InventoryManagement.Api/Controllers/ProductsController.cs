@@ -3,6 +3,7 @@ using InventoryManagement.Api.Contracts.Responses;
 using InventoryManagement.Application.Products;
 using Microsoft.AspNetCore.Mvc;
 using FluentValidation;
+using System.Reflection.Metadata.Ecma335;
 
 namespace InventoryManagement.Api.Controllers;
 
@@ -121,4 +122,26 @@ public class ProductsController(
 
         return Ok(response);
     }
+
+    [HttpPatch("{id:guid}/deactivate")]
+    public async Task<ActionResult<ProductResponse>> Deactivate(
+    Guid id,
+    CancellationToken cancellationToken)
+    {
+        var product = await productService.DeactivateAsync(
+            id,
+            cancellationToken);
+
+        var response = new ProductResponse(
+            product.Id,
+            product.Sku,
+            product.Name,
+            product.Description,
+            product.Price,
+            product.IsActive,
+            product.CreatedAt);
+
+        return Ok(response);
+    }
+
 }
