@@ -48,4 +48,10 @@ public class ProductRepository(InventoryDbContext dbContext)
             throw new ProductAlreadyExistsException(product.Sku);
         }
     }
+
+    public async Task SaveChangesAsync(
+    CancellationToken cancellationToken = default)
+    {
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
 }

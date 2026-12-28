@@ -10,7 +10,8 @@ namespace InventoryManagement.Api.Controllers;
 [Route("api/[controller]")]
 public class ProductsController(
     ProductService productService,
-    IValidator<CreateProductRequest> validator)
+    IValidator<CreateProductRequest> validator,
+    IValidator<UpdateProductRequest> updateValidator)
     : ControllerBase
 {
     [HttpPost]
@@ -68,6 +69,46 @@ public class ProductsController(
         {
             return NotFound();
         }
+
+        var response = new ProductResponse(
+            product.Id,
+            product.Sku,
+            product.Name,
+            product.Description,
+            product.Price,
+            product.IsActive,
+            product.CreatedAt);
+
+        return Ok(response);
+    }
+
+    [HttpPut("{id:guid}")]
+    public async Task<ActionResult<ProductResponse>> Update(
+    Guid id,
+    [FromBody] UpdateProductRequest request,
+    CancellationToken cancellationToken)
+    {
+        var validationResult = await updateValidator.ValidateAsync(
+            request,
+            cancellationToken);
+
+        if (!validationResult.IsValid)
+        {
+            var errors = validationResult.Errors
+                .GroupBy(error => error.PropertyName)
+                .ToDictionary(
+                    group => group.Key,
+                    group => group.Select(error => error.ErrorMessage).ToArray());
+
+            return ValidationProblem(new ValidationProblemDetails(errors));
+        }
+
+        var product = await productService.UpdateAsync(
+            id,
+            request.Name,
+            request.Description,
+            request.Price,
+            cancellationToken);
 
         var response = new ProductResponse(
             product.Id,

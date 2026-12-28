@@ -18,6 +18,9 @@ public sealed class GlobalExceptionHandler(
             DomainException =>
                 (400, "Domain rule violation", exception.Message),
 
+            ProductNotFoundException =>
+                (404, "Product not found", exception.Message),
+
             ProductAlreadyExistsException =>
                 (409, "Product conflict", exception.Message),
 

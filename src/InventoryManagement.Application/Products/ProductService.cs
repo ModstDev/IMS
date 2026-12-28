@@ -34,4 +34,27 @@ public class ProductService(IProductRepository productRepository)
 
         return product;
     }
+
+    public async Task<Product> UpdateAsync(
+    Guid id,
+    string name,
+    string? description,
+    decimal price,
+    CancellationToken cancellationToken = default)
+    {
+        var product = await productRepository.GetByIdAsync(
+            id,
+            cancellationToken);
+
+        if (product is null)
+        {
+            throw new ProductNotFoundException(id);
+        }
+
+        product.UpdateDetails(name, description, price);
+
+        await productRepository.SaveChangesAsync(cancellationToken);
+
+        return product;
+    }
 }

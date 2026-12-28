@@ -76,6 +76,83 @@ public class ProductServiceTests
         Assert.Equal(0, repository.SaveChangesCallCount);
     }
 
+    [Fact]
+    public async Task UpdateAsync_ExistingProduct_UpdatesProduct()
+    {
+        // Arrange
+        var product = new Product(
+            "LAPTOP-001",
+            "Gaming Laptop",
+            "Old description",
+            1499.99m);
+
+        var repository = new FakeProductRepository();
+        repository.Seed(product);
+
+        var service = new ProductService(repository);
+
+        // Act
+        var updatedProduct = await service.UpdateAsync(
+            product.Id,
+            "Updated Gaming Laptop",
+            "New description",
+            1299.99m);
+
+        // Assert
+        Assert.Equal("Updated Gaming Laptop", updatedProduct.Name);
+        Assert.Equal("New description", updatedProduct.Description);
+        Assert.Equal(1299.99m, updatedProduct.Price);
+        Assert.Equal(1, repository.SaveChangesCallCount);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_NonexistentProduct_ThrowsProductNotFoundException()
+    {
+        // Arrange
+        var repository = new FakeProductRepository();
+        var service = new ProductService(repository);
+
+        var productId = Guid.NewGuid();
+
+        // Act
+        var exception = await Assert.ThrowsAsync<ProductNotFoundException>(
+            () => service.UpdateAsync(
+                productId,
+                "Gaming Laptop",
+                "Description",
+                1299.99m));
+
+        // Assert
+        Assert.Contains(productId.ToString(), exception.Message);
+        Assert.Equal(0, repository.SaveChangesCallCount);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_NegativePrice_ThrowsDomainException()
+    {
+        // Arrange
+        var product = new Product(
+            "LAPTOP-001",
+            "Gaming Laptop",
+            "Old description",
+            1499.99m);
+
+        var repository = new FakeProductRepository();
+        repository.Seed(product);
+
+        var service = new ProductService(repository);
+
+        // Act & Assert
+        await Assert.ThrowsAsync<DomainException>(
+            () => service.UpdateAsync(
+                product.Id,
+                "Updated Laptop",
+                "Updated description",
+                -100m));
+
+        Assert.Equal(0, repository.SaveChangesCallCount);
+    }
+
     private sealed class FakeProductRepository : IProductRepository
     {
         private readonly List<Product> _products = [];
@@ -116,6 +193,13 @@ public class ProductServiceTests
         public void Seed(Product product)
         {
             _products.Add(product);
+        }
+
+        public Task SaveChangesAsync(
+            CancellationToken cancellationToken = default)
+        {
+            SaveChangesCallCount++;
+            return Task.CompletedTask;
         }
     }
 }
