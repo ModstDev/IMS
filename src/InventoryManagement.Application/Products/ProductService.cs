@@ -65,7 +65,7 @@ public class ProductService(IProductRepository productRepository)
         var product = await productRepository.GetByIdAsync(
             id,
             cancellationToken);
-        
+
         if (product is null)
         {
             throw new ProductNotFoundException(id);
@@ -76,5 +76,30 @@ public class ProductService(IProductRepository productRepository)
         await productRepository.SaveChangesAsync(cancellationToken);
 
         return product;
+    }
+
+    public Task<(IReadOnlyList<Product> Items, int TotalCount)> GetPagedAsync(
+        int page,
+        int pageSize,
+        bool includeInactive,
+        CancellationToken cancellationToken = default)
+    {
+        if (page < 1)
+        {
+            throw new InvalidPaginationException(
+                "Page must be greater than or equal to 1.");
+        }
+
+        if (pageSize < 1 || pageSize > 100)
+        {
+            throw new InvalidPaginationException(
+                "Page size must be between 1 and 100.");
+        }
+
+        return productRepository.GetPagedAsync(
+            page,
+            pageSize,
+            includeInactive,
+            cancellationToken);
     }
 }

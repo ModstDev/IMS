@@ -17,5 +17,11 @@ public interface IProductRepository
         CancellationToken cancellationToken = default);
 
     Task SaveChangesAsync(
-    CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default);
+
+    Task<(IReadOnlyList<Product> Items, int TotalCount)> GetPagedAsync(
+        int page,
+        int pageSize,
+        bool includeInactive,
+        CancellationToken cancellationToken = default);
 }

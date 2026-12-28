@@ -50,8 +50,33 @@ public class ProductRepository(InventoryDbContext dbContext)
     }
 
     public async Task SaveChangesAsync(
-    CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default)
     {
         await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<(IReadOnlyList<Product> Items, int TotalCount)> GetPagedAsync(
+        int page,
+        int pageSize,
+        bool includeInactive,
+        CancellationToken cancellationToken = default)
+    {
+        var query = dbContext.Products.AsQueryable();
+
+        if (!includeInactive)
+        {
+            query = query.Where(product => product.IsActive);
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var products = await query
+            .OrderBy(product => product.Name)
+            .ThenBy(product => product.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        return (products, totalCount);
     }
 }

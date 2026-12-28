@@ -144,4 +144,40 @@ public class ProductsController(
         return Ok(response);
     }
 
+    [HttpGet]
+    public async Task<ActionResult<ProductListResponse>> GetAll(
+    [FromQuery] int page = 1,
+    [FromQuery] int pageSize = 20,
+    [FromQuery] bool includeInactive = false,
+    CancellationToken cancellationToken = default)
+    {
+        var (products, totalCount) = await productService.GetPagedAsync(
+            page,
+            pageSize,
+            includeInactive,
+            cancellationToken);
+
+        var items = products
+            .Select(product => new ProductResponse(
+                product.Id,
+                product.Sku,
+                product.Name,
+                product.Description,
+                product.Price,
+                product.IsActive,
+                product.CreatedAt))
+            .ToList();
+
+        var totalPages = (int)Math.Ceiling(
+            (double)totalCount / pageSize);
+
+        var response = new ProductListResponse(
+            items,
+            page,
+            pageSize,
+            totalCount,
+            totalPages);
+
+        return Ok(response);
+    }
 }

@@ -153,6 +153,109 @@ public class ProductServiceTests
         Assert.Equal(0, repository.SaveChangesCallCount);
     }
 
+    [Fact]
+    public async Task GetPagedAsync_ValidParameters_ReturnsPagedProducts()
+    {
+        var repository = new FakeProductRepository();
+
+        repository.Seed(new Product("SKU-001", "Keyboard", null, 50m));
+        repository.Seed(new Product("SKU-002", "Laptop", null, 1500m));
+        repository.Seed(new Product("SKU-003", "Mouse", null, 30m));
+
+        var service = new ProductService(repository);
+
+        var (items, totalCount) = await service.GetPagedAsync(2, 2, false);
+
+        Assert.Equal(3, totalCount);
+        Assert.Single(items);
+        Assert.Equal("Mouse", items[0].Name);
+    }
+
+    [Fact]
+    public async Task GetPagedAsync_InvalidPage_ThrowsInvalidPaginationException()
+    {
+        var service = new ProductService(new FakeProductRepository());
+
+        await Assert.ThrowsAsync<InvalidPaginationException>(
+            () => service.GetPagedAsync(0, 20, false));
+    }
+
+    [Fact]
+    public async Task GetPagedAsync_InvalidPageSize_ThrowsInvalidPaginationException()
+    {
+        var product = new Product(
+           "LAPTOP-001",
+           "Gaming Laptop",
+           "Old description",
+           1499.99m);
+
+        var repository = new FakeProductRepository();
+        repository.Seed(product);
+
+        var service = new ProductService(repository);
+
+        await Assert.ThrowsAsync<InvalidPaginationException>(
+            () => service.GetPagedAsync(1, 101, false)
+        );
+    }
+
+    [Fact]
+    public async Task GetPagedAsync_IncludeInactiveFalse_ExcludesInactiveProducts()
+    {
+        var product = new Product(
+           "LAPTOP-001",
+           "Gaming Laptop",
+           "Old description",
+           1499.99m);
+
+        var repository = new FakeProductRepository();
+        repository.Seed(product);
+
+        var service = new ProductService(repository);
+
+        product.Deactivate();
+        var product2 = new Product(
+          "LAPTOP-002",
+          "Gaming Laptop",
+          "Old description",
+          1499.99m);
+        repository.Seed(product2);
+
+        var (items, totalCount) = await service.GetPagedAsync(1, 20, false);
+
+        Assert.Equal(1, totalCount);
+        Assert.Single(items);
+        Assert.Equal(product2, items[0]);
+    }
+
+    [Fact]
+    public async Task GetPagedAsync_IncludeInactiveTrue_ReturnsAllProducts()
+    {
+        var product = new Product(
+           "LAPTOP-001",
+           "Gaming Laptop",
+           "Old description",
+           1499.99m);
+
+        var repository = new FakeProductRepository();
+        repository.Seed(product);
+
+        var service = new ProductService(repository);
+
+        product.Deactivate();
+        var product2 = new Product(
+          "LAPTOP-002",
+          "Gaming Laptop",
+          "Old description",
+          1499.99m);
+        repository.Seed(product2);
+
+        var (items, totalCount) = await service.GetPagedAsync(1, 20, true);
+
+        Assert.Equal(2, totalCount);
+        Assert.Equal(2, items.Count);
+    }
+
     private sealed class FakeProductRepository : IProductRepository
     {
         private readonly List<Product> _products = [];
@@ -200,6 +303,32 @@ public class ProductServiceTests
         {
             SaveChangesCallCount++;
             return Task.CompletedTask;
+        }
+
+        public Task<(IReadOnlyList<Product> Items, int TotalCount)> GetPagedAsync(
+        int page,
+        int pageSize,
+        bool includeInactive,
+        CancellationToken cancellationToken = default)
+        {
+            var query = _products.AsQueryable();
+
+            if (!includeInactive)
+            {
+                query = query.Where(product => product.IsActive);
+            }
+
+            var totalCount = query.Count();
+
+            var items = query
+                .OrderBy(product => product.Name)
+                .ThenBy(product => product.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
+            return Task.FromResult<(IReadOnlyList<Product> Items, int TotalCount)>(
+                (items, totalCount));
         }
     }
 }

@@ -18,6 +18,9 @@ public sealed class GlobalExceptionHandler(
             DomainException =>
                 (400, "Domain rule violation", exception.Message),
 
+            InvalidPaginationException =>
+                (400, "Invalid pagination parameters", exception.Message),
+
             ProductNotFoundException =>
                 (404, "Product not found", exception.Message),
 
